@@ -1,0 +1,1513 @@
+# =============================================================================
+# Leadsoft.UI → microfont-poc Mapping Registry
+# Module 1: The Dictionary
+# =============================================================================
+# conversion_type values:
+#   component  → renders a microfont-poc Angular component tag
+#   validator  → translates to Angular Validators.* in FormControl definition
+#   signal     → becomes an Angular signal<T>() (no UI output)
+#   service    → becomes an Angular injectable service or utility
+#   navbar     → becomes a navbar action button (<app-save>, <app-delete>, etc.)
+#   panel      → becomes a layout panel component
+#   native     → renders as plain HTML (no custom component)
+#   unsupported → no direct mapping; engineer must handle manually
+# =============================================================================
+
+# --- COMMON PROPERTY MAP (applies to all form-bound controls) ---
+# The following Leadsoft properties are universally applicable.
+# Individual controls override or extend these.
+#
+# LS_FieldLabel        → [label]="'...'"
+# LS_DataValue         → formControl value (bound via [frmGroup] + [controlName])
+# LS_Mandatory         → IsMandatory.Mandatory → Validators.required in FormGroup
+# LS_CommonToolTip     → [tooltip]="'...'"
+# LS_Show              → [visible]="true/false"  (or *ngIf for structural removal)
+# LS_LockLevel         → [isReadonly]="true"  (0 = editable, > 0 = readonly)
+# LS_DisplayType       → [displayMode]="'vertical'|'horizontal'|'outline'"
+# LS_ERRMessage        → [customErrorMessages]="{ key: '...' }"
+# LS_DataContextSelect → backend context name (used to derive API endpoint)
+# LS_DataContextUpdate → backend context name (used to derive API endpoint)
+# LS_DataFieldSelect   → backend field name (maps to DTO property)
+# LS_DataFieldUpdate   → backend field name (maps to DTO property)
+# LS_IsOutputControl   → if true, mark control as [isReadonly]="true"
+# LS_DataControlOrder  → tab order; map to HTML tabindex attribute
+# LS_SeperatorString   → layout separator string; use CSS margin instead
+# LS_StringBefore      → prefix text; wrap control in a <div> with a <span>
+# LS_StringAfter       → suffix text; wrap control in a <div> with a <span>
+# LS_DataType          → C# type hint; used for TypeScript type in FormControl<T>
+# LS_DBDataType        → DB type hint; used for Java DTO field annotation
+# LS_DefaultValue      → FormControl initial value in fb.group({ field: ['default'] })
+# LS_DataValueOld      → old value tracking; use a separate signal<T>() for dirty-check
+# LS_IsKeyField        → primary key flag; render as readonly + use [AUTO] placeholder
+
+
+# =============================================================================
+# INPUT CONTROLS
+# =============================================================================
+
+Leadsoft_TextBoxClass:
+  target_angular_selector: "input-text-box"
+  angular_class: "InputTextBox"
+  angular_import: "shared/common-components/input-types/input-text-box/input-text-box"
+  conversion_type: component
+  property_map:
+    LS_FieldLabel:
+      angular_input: "[label]"
+      example: "[label]=\"'Project Name'\""
+    LS_DataValue:
+      angular_input: "formControlName (via [frmGroup] + [controlName])"
+      example: "[frmGroup]=\"form\" [controlName]=\"'projectName'\""
+    LS_Mandatory:
+      angular_input: "Validators.required in FormGroup definition"
+      example: "fb.group({ projectName: ['', Validators.required] })"
+    LS_CommonToolTip:
+      angular_input: "[tooltip]"
+      example: "[tooltip]=\"'Enter the project name'\""
+    LS_Show:
+      angular_input: "[visible]"
+      example: "[visible]=\"isVisible\""
+    LS_LockLevel:
+      angular_input: "[isReadonly]"
+      note: "LockLevel > 0 means readonly"
+      example: "[isReadonly]=\"lockLevel > 0\""
+    LS_DisplayType:
+      angular_input: "[displayMode]"
+      note: "Leadsoft_DisplayTypeEnum → 'vertical'|'horizontal'|'outline'"
+      example: "[displayMode]=\"'horizontal'\""
+    LS_ERRMessage:
+      angular_input: "[customErrorMessages]"
+      example: "[customErrorMessages]=\"{ required: 'This field is required' }\""
+    LS_IsUAShow:
+      angular_input: "[tooltip] visibility"
+      note: "If IsUAShow=Show, render tooltip; maps to [tooltip] being set"
+    LS_UAMessage:
+      angular_input: "[tooltip]"
+      note: "User assistance message → tooltip text"
+    LS_UAPlace:
+      angular_input: "[tooltipPosition]"
+      note: "Leadsoft_UserAssistancePlace → 'above'|'below'|'left'|'right'"
+    LS_UALabelName:
+      angular_input: "[label] suffix"
+      note: "Optional label override; prefer LS_FieldLabel"
+    LS_IsERRMessageShow:
+      angular_input: "always shown by default in microfont-poc"
+      note: "Error messages are displayed automatically by input-text-box"
+    Text:
+      angular_input: "formControl.setValue()"
+      note: "Programmatic value set; use patchValue() or setValue() in component"
+    LS_IsKeyField:
+      angular_input: "[isReadonly]=\"true\" + placeholder='[AUTO]'"
+      note: "Key fields display '[AUTO]' when bIsNew=true; make readonly"
+    LS_DataControlOrder:
+      angular_input: "tabindex attribute"
+      example: "tabindex=\"1\" on the host element"
+    minLength:
+      angular_input: "[minLength]"
+      note: "Leadsoft_TextBoxClass does not have explicit minLength; derive from validation"
+    maxLength:
+      angular_input: "[maxLength]"
+      note: "Leadsoft_TextBoxClass does not have explicit maxLength; derive from DB schema"
+  event_map:
+    OnTextChanged (AutoPostBack):
+      angular_output: "(valueChanged)"
+      pattern: "valueChanges observable on FormControl, or (onBlurred) for blur-based triggers"
+      example: "(valueChanged)=\"onFieldChanged($event)\""
+    OnDoubleClick:
+      angular_output: "(onDoubleClick)"
+      example: "(onDoubleClick)=\"openLookup()\""
+    OnBlur:
+      angular_output: "(onBlurred)"
+  html_template_example: |
+    <input-text-box
+      [frmGroup]="form"
+      [controlName]="'projectName'"
+      [label]="'Project Name'"
+      [isReadonly]="isViewMode()"
+      [tooltip]="'Enter the project name'"
+      (valueChanged)="onProjectNameChanged($event)">
+    </input-text-box>
+  conversion_notes: >
+    The most common Leadsoft control. Direct 1-to-1 mapping.
+    AutoPostBack OnTextChanged events become (valueChanged) or valueChanges subscription.
+    LS_IsKeyField controls display '[AUTO]' when adding a new record.
+
+
+Leadsoft_NumberBox:
+  target_angular_selector: "input-number"
+  angular_class: "InputNumber"
+  angular_import: "shared/common-components/input-types/input-number/input-number"
+  conversion_type: component
+  property_map:
+    LS_FieldLabel:
+      angular_input: "[label]"
+    LS_DataValue:
+      angular_input: "formControlName (via [frmGroup] + [controlName])"
+    LS_Mandatory:
+      angular_input: "Validators.required in FormGroup"
+    LS_CommonToolTip:
+      angular_input: "[tooltip]"
+    LS_Show:
+      angular_input: "[visible]"
+    LS_LockLevel:
+      angular_input: "[isReadonly]"
+    LS_MAX_Value:
+      angular_input: "[maxValue]"
+      example: "[maxValue]=\"9999\""
+    LS_MIN_Value:
+      angular_input: "[minValue]"
+      example: "[minValue]=\"0\""
+    LS_CurrencyScale:
+      angular_input: "[maxLen]"
+      note: "CurrencyScale controls digit length in Leadsoft; map to maxLen"
+    LS_UAMessage:
+      angular_input: "[tooltip]"
+    LS_ERRMessage:
+      angular_input: "[customErrorMessages]"
+    LS_DisplayType:
+      angular_input: "[displayMode]"
+    Text:
+      angular_input: "formControl.patchValue()"
+  event_map:
+    OnTextChanged (AutoPostBack):
+      angular_output: "(onChanged)"
+      example: "(onChanged)=\"onNumberChanged($event)\""
+    OnBlur:
+      angular_output: "(onBlurred)"
+  html_template_example: |
+    <input-number
+      [frmGroup]="form"
+      [controlName]="'quantity'"
+      [label]="'Quantity'"
+      [minValue]="0"
+      [maxValue]="9999"
+      (onChanged)="onQuantityChanged($event)">
+    </input-number>
+
+
+Leadsoft_CurrencyBox:
+  target_angular_selector: "input-amount"
+  angular_class: "InputAmount"
+  angular_import: "shared/common-components/input-types/input-amount/input-amount"
+  conversion_type: component
+  property_map:
+    LS_FieldLabel:
+      angular_input: "[label]"
+    LS_DataValue:
+      angular_input: "formControlName (via [frmGroup] + [controlName])"
+    LS_Mandatory:
+      angular_input: "Validators.required in FormGroup"
+    LS_CommonToolTip:
+      angular_input: "[tooltip]"
+    LS_Show:
+      angular_input: "[visible]"
+    LS_LockLevel:
+      angular_input: "[isReadonly]"
+    LS_CurrencyScale:
+      angular_input: "[decimalPlaces]"
+      note: "CurrencyScale = number of decimal places"
+      example: "[decimalPlaces]=\"2\""
+    LS_CurrencyPrecision:
+      angular_input: "[maxLen]"
+      note: "Total digits before decimal; map to maxLen"
+    LS_MAX_Value:
+      angular_input: "[maxAmt]"
+      example: "[maxAmt]=\"99999999.99\""
+    LS_MIN_Value:
+      angular_input: "[minAmt]"
+      example: "[minAmt]=\"0\""
+    LS_DisplayType:
+      angular_input: "[displayMode]"
+    LS_ERRMessage:
+      angular_input: "[customErrorMessages]"
+  event_map:
+    OnTextChanged (AutoPostBack):
+      angular_output: "(onChanged)"
+    OnBlur:
+      angular_output: "(onBlurred)"
+  html_template_example: |
+    <input-amount
+      [frmGroup]="form"
+      [controlName]="'transactionAmount'"
+      [label]="'Transaction Amount'"
+      [decimalPlaces]="2"
+      [maxAmt]="999999999.99"
+      (onChanged)="onAmountChanged($event)">
+    </input-amount>
+
+
+Leadsoft_DateBoxClass:
+  target_angular_selector: "input-date"
+  angular_class: "InputDate"
+  angular_import: "shared/common-components/input-types/input-date/input-date"
+  conversion_type: component
+  property_map:
+    LS_FieldLabel:
+      angular_input: "[label]"
+    LS_DataValue:
+      angular_input: "formControlName (via [frmGroup] + [controlName])"
+    LS_Mandatory:
+      angular_input: "Validators.required in FormGroup"
+    LS_CommonToolTip:
+      angular_input: "[tooltip]"
+    LS_Show:
+      angular_input: "[visible]"
+    LS_LockLevel:
+      angular_input: "[isReadonly]"
+    LS_MaxYear:
+      angular_input: "[maxYear]"
+      example: "[maxYear]=\"2099\""
+    LS_MinYear:
+      angular_input: "[minYear]"
+      example: "[minYear]=\"1900\""
+    LS_UAMessage:
+      angular_input: "[tooltip]"
+    LS_ERRMessage:
+      angular_input: "[customErrorMessages]"
+    LS_DisplayType:
+      angular_input: "[displayMode]"
+  event_map:
+    OnTextChanged (AutoPostBack):
+      angular_output: "(onBlurred)"
+      note: "Date pickers fire on close/blur, not on every keypress"
+  html_template_example: |
+    <input-date
+      [frmGroup]="form"
+      [controlName]="'transactionDate'"
+      [label]="'Transaction Date'"
+      [dateFormat]="'DD/MM/YYYY'"
+      [minYear]="2000"
+      [maxYear]="2099"
+      (onBlurred)="onDateSelected($event)">
+    </input-date>
+
+
+Leadsoft_SelectBoxClass:
+  target_angular_selector: "input-select-option-field"
+  angular_class: "InputSelectOptionField"
+  angular_import: "shared/common-components/input-types/input-select-option-field/input-select-option-field"
+  conversion_type: component
+  property_map:
+    LS_FieldLabel:
+      angular_input: "[label]"
+    LS_DataValue:
+      angular_input: "formControlName (via [frmGroup] + [controlName])"
+    LS_Mandatory:
+      angular_input: "Validators.required in FormGroup"
+    LS_CommonToolTip:
+      angular_input: "[tooltip]"
+    LS_Show:
+      angular_input: "[visible]"
+    LS_LockLevel:
+      angular_input: "[isReadonly]"
+    LS_SelectOptions:
+      angular_input: "[options]"
+      note: "Transform Leadsoft_SelectOptionsClass to Option[] = {key: any, value: string}[]"
+      example: "[options]=\"currencyOptions\""
+    LS_PackageName:
+      angular_input: "[options] loaded via API call"
+      note: "LS_PackageName is a SP name; translate to API service call that returns Option[]"
+      example: "ngOnInit() { this.service.getOptions('SP_NAME').subscribe(opts => this.options.set(opts)); }"
+    LS_SQL2PopulateOptions:
+      angular_input: "[options] loaded via API call"
+      note: "Raw SQL; must be moved to Spring Boot endpoint. Do NOT embed SQL in Angular."
+    LS_DefaultDisplayString:
+      angular_input: "[placeholder]"
+      example: "[placeholder]=\"'-- Select Currency --'\""
+    LS_Option0Text:
+      angular_input: "first item in [options] array"
+      note: "If LS_UseOption0=true, prepend {key: LS_Option0Value, value: LS_Option0Text} to options"
+    LS_Option0Value:
+      angular_input: "first item key in [options] array"
+    LS_UseOption0:
+      angular_input: "prepend blank/null option to [options]"
+    LS_DisplayType:
+      angular_input: "[displayMode]"
+    LS_ERRMessage:
+      angular_input: "[customErrorMessages]"
+    LS_ListParameterCollection:
+      angular_input: "HTTP params passed when calling the options API"
+      note: "Convert to HttpParams in the Angular service call"
+    LS_SQLParameterCollection:
+      angular_input: "HTTP params for the options SP call"
+  event_map:
+    SelectedIndexChanged (AutoPostBack):
+      angular_output: "(onSelect)"
+      example: "(onSelect)=\"onCurrencySelected($event)\""
+      note: "$event = { selectedOption, selectedKey, selectedValue, formControl }"
+  html_template_example: |
+    <input-select-option-field
+      [frmGroup]="form"
+      [controlName]="'currencyCode'"
+      [label]="'Currency'"
+      [options]="currencyOptions()"
+      [placeholder]="'-- Select Currency --'"
+      [searchable]="true"
+      (onSelect)="onCurrencySelected($event)">
+    </input-select-option-field>
+  conversion_notes: >
+    LS_PackageName and LS_SQL2PopulateOptions MUST be moved to Spring Boot.
+    Create a GET endpoint that returns List<Map<String,Object>> {key, value} pairs.
+    In Angular, call the endpoint in ngOnInit() and store in a signal<Option[]>().
+
+
+Leadsoft_CheckBoxClass:
+  target_angular_selector: "generic-switch"
+  angular_class: "GenericSwitch"
+  angular_import: "shared/common-components/generic-component-type/generic-switch/generic-switch"
+  conversion_type: component
+  property_map:
+    LS_FieldLabel:
+      angular_input: "[label]"
+    LS_DataValue:
+      angular_input: "formControlName (via [frmGroup] + [controlName])"
+      note: "Boolean formControl; map LS_ValueTrue/'Y' → true, LS_ValueFalse/'N' → false"
+    LS_Mandatory:
+      angular_input: "Validators.required in FormGroup"
+    LS_Show:
+      angular_input: "[visible]"
+    LS_LockLevel:
+      angular_input: "[enable]"
+      note: "Locked checkbox → [enable]=\"false\""
+    LS_ValueTrue:
+      angular_input: "boolean true"
+      note: "Map Leadsoft string 'Y'/'1'/'true' to boolean true in form value transformer"
+    LS_ValueFalse:
+      angular_input: "boolean false"
+      note: "Map Leadsoft string 'N'/'0'/'false' to boolean false"
+    LS_UAMessage:
+      angular_input: "tooltip (not natively supported by generic-switch)"
+      note: "Wrap in <div title='...'>  if tooltip needed"
+    LS_DisplayType:
+      angular_input: "[displayMode]"
+    LS_IsKeyField:
+      angular_input: "[enable]=\"false\""
+  event_map:
+    CheckedChanged (AutoPostBack):
+      angular_output: "(onSwitchChanged)"
+      example: "(onSwitchChanged)=\"onActiveStateChanged($event)\""
+  html_template_example: |
+    <generic-switch
+      [frmGroup]="form"
+      [controlName]="'isActive'"
+      [label]="'Active'"
+      [enable]="!isViewMode()"
+      (onSwitchChanged)="onActiveStateChanged($event)">
+    </generic-switch>
+  conversion_notes: >
+    Leadsoft CheckBox stores 'Y'/'N' strings. Angular generic-switch uses boolean.
+    Engineer must add a value transformer in the submit/load methods:
+    Load:  form.patchValue({ isActive: data.isActive === 'Y' });
+    Save:  payload.isActive = form.value.isActive ? 'Y' : 'N';
+
+
+Leadsoft_RadioButtonClass:
+  target_angular_selector: "native <input type='radio'>"
+  angular_class: "N/A"
+  angular_import: "N/A"
+  conversion_type: native
+  property_map:
+    LS_FieldLabel:
+      angular_input: "<label>"
+    LS_DataValue:
+      angular_input: "formControlName on wrapping <div> with radio group"
+    LS_Mandatory:
+      angular_input: "Validators.required"
+    LS_Show:
+      angular_input: "*ngIf or [hidden]"
+    LS_LockLevel:
+      angular_input: "[disabled] on each radio input"
+    LS_ValueTrue:
+      angular_input: "value attribute of the 'true' radio option"
+    LS_ValueFalse:
+      angular_input: "value attribute of the 'false' radio option"
+    LS_MultipleColumn:
+      angular_input: "CSS flex layout (flex-direction: row)"
+  html_template_example: |
+    <!-- Radio group bound to FormControl -->
+    <label>{{ label }}</label>
+    <div [formGroup]="form">
+      <label>
+        <input type="radio" formControlName="status" value="A"> Active
+      </label>
+      <label>
+        <input type="radio" formControlName="status" value="I"> Inactive
+      </label>
+    </div>
+  conversion_notes: >
+    No direct microfont-poc radio component. Use native HTML radio inputs with
+    ReactiveFormsModule's formControlName. Engineer should verify UI styling matches design system.
+
+
+Leadsoft_BranchIdClass:
+  target_angular_selector: "input-office-box"
+  angular_class: "InputOfficeBox"
+  angular_import: "shared/common-components/input-types/input-office-box/input-office-box"
+  conversion_type: component
+  property_map:
+    LS_FieldLabel:
+      angular_input: "[label]"
+    LS_DataValue:
+      angular_input: "formControlName (via [frmGroup] + [controlName])"
+    LS_Mandatory:
+      angular_input: "Validators.required in FormGroup"
+    LS_CommonToolTip:
+      angular_input: "[tooltip]"
+    LS_Show:
+      angular_input: "[visible]"
+    LS_LockLevel:
+      angular_input: "[isReadonly]"
+    LS_DisplayType:
+      angular_input: "[displayMode]"
+    LS_ERRMessage:
+      angular_input: "[errorMessage]"
+      example: "[errorMessage]=\"'Invalid Branch ID'\""
+  event_map:
+    OnTextChanged (AutoPostBack):
+      angular_output: "(onChanged)"
+      note: "onChanged emits { officeCode, officeName }; update related name field from event"
+      example: "(onChanged)=\"onBranchSelected($event)\""
+  html_template_example: |
+    <input-office-box
+      [frmGroup]="form"
+      [controlName]="'branchId'"
+      [label]="'Branch ID'"
+      [maxLen]="4"
+      [errorMessage]="'Invalid Branch ID'"
+      (onChanged)="onBranchSelected($event)">
+    </input-office-box>
+  conversion_notes: >
+    Leadsoft_BranchIdClass is a branch/office code lookup with auto-display of office name.
+    input-office-box handles this natively. The (onChanged) event provides both
+    officeCode and officeName — use this to populate a related readonly display field.
+
+
+Leadsoft_Image:
+  target_angular_selector: "input-file (upload) or <img> (display)"
+  angular_class: "InputFile (for upload) or native img"
+  angular_import: "shared/common-components/input-types/input-file/input-file"
+  conversion_type: component
+  property_map:
+    LS_DataValue:
+      angular_input: "src attribute for display; FormControl for upload"
+    LS_Show:
+      angular_input: "[visible]"
+    LS_LockLevel:
+      angular_input: "[enable]=\"false\" (disable upload if locked)"
+    LS_ImageDataValue:
+      angular_input: "byte[] → Base64 string for display or upload"
+      note: "Convert byte[] from API response to Base64 data URL: 'data:image/png;base64,...'"
+  html_template_example: |
+    <!-- Display-only image -->
+    <img [src]="imageDataUrl()" [alt]="label" *ngIf="imageDataUrl()" />
+
+    <!-- Upload with preview -->
+    <input-file
+      [id]="'profilePhoto'"
+      [fileExtension]="'.jpg,.png,.jpeg'"
+      [label]="'Profile Photo'"
+      [isImageMode]="true"
+      [imageShape]="'circle'"
+      (selectedFilesChanged)="onProfileImageSelected($event)">
+    </input-file>
+  conversion_notes: >
+    If LS_Image is display-only (LS_IsOutputControl=true), use a plain <img> tag.
+    If it allows upload, use input-file with isImageMode=true.
+    Spring Boot endpoint should return image as Base64 string in the DTO.
+
+
+Leadsoft_EMail:
+  target_angular_selector: "input-text-box (type='email')"
+  angular_class: "InputTextBox"
+  angular_import: "shared/common-components/input-types/input-text-box/input-text-box"
+  conversion_type: component
+  property_map:
+    LS_FieldLabel:
+      angular_input: "[label]"
+    LS_DataValue:
+      angular_input: "formControlName"
+    LS_Mandatory:
+      angular_input: "Validators.required + Validators.email in FormGroup"
+  html_template_example: |
+    <input-text-box
+      [frmGroup]="form"
+      [controlName]="'email'"
+      [label]="'Email Address'"
+      [type]="'email'"
+      [customErrorMessages]="{ email: 'Please enter a valid email address' }">
+    </input-text-box>
+  conversion_notes: >
+    Always add Validators.email to the FormControl.
+    fb.group({ email: ['', [Validators.required, Validators.email]] })
+
+
+Leadsoft_HiddenFieldClass:
+  target_angular_selector: "signal<string>()"
+  angular_class: "N/A"
+  angular_import: "N/A"
+  conversion_type: signal
+  property_map:
+    LS_DataValue:
+      angular_input: "signal<string>('')"
+      example: "projectInfoId = signal<string>('[AUTO]');"
+    LS_DefaultValue:
+      angular_input: "initial value of signal"
+    LS_IsKeyField:
+      angular_input: "Use '[AUTO]' as initial value for auto-generated keys"
+  html_template_example: |
+    // In component class:
+    projectInfoId = signal<string>('[AUTO]');
+    // No HTML — hidden field has no visual rendering
+  conversion_notes: >
+    Leadsoft hidden fields store ViewState-like data. In Angular, replace with
+    component-level signals. Never put hidden data in the form — use signals.
+    If the value must be sent to the API, include it in the request payload explicitly.
+
+
+# =============================================================================
+# BUTTON & LABEL CONTROLS
+# =============================================================================
+
+Leadsoft_ButtonClass:
+  target_angular_selector: "generic-button"
+  angular_class: "GenericButton"
+  angular_import: "shared/common-components/generic-component-type/generic-button/generic-button"
+  conversion_type: component
+  property_map:
+    LM_CommonToolTip:
+      angular_input: "[tooltip] (wrap in title attribute)"
+      note: "generic-button does not have [tooltip]; use HTML title attribute"
+    LS_Show:
+      angular_input: "[visible]"
+    Text:
+      angular_input: "[label]"
+      example: "[label]=\"'Save'\""
+    ID:
+      angular_input: "[id]"
+    CssClass:
+      angular_input: "[cssClass]"
+  event_map:
+    Click:
+      angular_output: "(onClick)"
+      example: "(onClick)=\"onSave()\""
+  html_template_example: |
+    <generic-button
+      [label]="'Save'"
+      [icon]="'save'"
+      [enable]="form.valid"
+      [visible]="pagePermissions.canAdd"
+      (onClick)="onSave()">
+    </generic-button>
+  conversion_notes: >
+    Leadsoft_ButtonClass maps to generic-button for standalone buttons.
+    For form-level CRUD operations (Save/Update/Delete), use the Navbar action components
+    (app-save, app-update, app-delete) defined in Leadsoft_PageClass mapping.
+
+
+Leadsoft_LabelClass:
+  target_angular_selector: "generic-label"
+  angular_class: "GenericLabel"
+  angular_import: "shared/common-components/generic-component-type/generic-label/generic-label"
+  conversion_type: component
+  property_map:
+    Text:
+      angular_input: "[label] or interpolation {{ value }}"
+    LM_CommonToolTip:
+      angular_input: "[tooltip]"
+    LS_Show:
+      angular_input: "[visible]"
+    LS_StringAfter:
+      angular_input: "suffix in <span>"
+    LS_StringBefore:
+      angular_input: "prefix in <span>"
+  html_template_example: |
+    <generic-label [label]="'Status:'" [visible]="true"></generic-label>
+    <!-- Or for dynamic read-only display: -->
+    <span>{{ form.get('status')?.value }}</span>
+  conversion_notes: >
+    Leadsoft_LabelClass is mostly a display-only text label.
+    If it displays a dynamic value from the form, use Angular interpolation {{ }}.
+    generic-label is suitable for static labels.
+
+
+# =============================================================================
+# PAGE & LAYOUT CONTROLS
+# =============================================================================
+
+Leadsoft_PageClass:
+  target_angular_selector: "Navbar action components"
+  angular_class: "Multiple (Save, Update, Delete, View, Search, Reset, Exit)"
+  angular_import: "layout/layouts/navbar/actions/*"
+  conversion_type: navbar
+  property_map:
+    ADD:
+      angular_input: "<app-save>"
+      note: "Renders Save button in Navbar. Enabled when form is valid."
+    EDIT:
+      angular_input: "<app-update>"
+      note: "Renders Update button in Navbar."
+    DELETE:
+      angular_input: "<app-delete>"
+      note: "Renders Delete button in Navbar."
+    VIEW:
+      angular_input: "<app-view>"
+      note: "Renders View button in Navbar."
+    AUTHORIZE:
+      angular_input: "<custom-action [actionLabel]=\"'Authorize'\">"
+    PROCESS:
+      angular_input: "<custom-action [actionLabel]=\"'Process'\">"
+    REPORT_VIEW:
+      angular_input: "<app-view> or report-specific action"
+    REPORT_PRINT:
+      angular_input: "<custom-action [actionLabel]=\"'Print'\">"
+    REPORT_GENERATE:
+      angular_input: "<custom-action [actionLabel]=\"'Generate'\">"
+    LS_PageMode:
+      angular_input: "pageMode = signal<'ADD'|'EDIT'|'VIEW'>('ADD')"
+      note: "Leadsoft_PageModeEnum → Angular signal. Controls which navbar actions are enabled."
+    FAST_PATH:
+      angular_input: "Angular route path string in routes configuration"
+    CHECK_LICENSE_KEY:
+      angular_input: "N/A — license check handled by backend auth middleware"
+      note: "Remove from frontend; enforce at Spring Boot security layer"
+    ANY_BR_OPERATION:
+      angular_input: "N/A — branch operation flag; handle via JWT claims or @RequestHeader"
+  html_template_example: |
+    <!-- In the navbar template (navbar.html), declare which actions this page uses -->
+    <app-save></app-save>
+    <app-update></app-update>
+    <app-delete></app-delete>
+    <app-search></app-search>
+    <app-reset></app-reset>
+    <app-exit></app-exit>
+
+    <!-- In the component class: -->
+    pageMode = signal<'ADD' | 'EDIT' | 'VIEW'>('ADD');
+  conversion_notes: >
+    Leadsoft_PageClass controls page-level permissions (ADD/EDIT/DELETE) and page mode.
+    In Angular: page permissions come from the JWT token/user context (backend-enforced).
+    The Navbar action components (app-save, app-update, etc.) replace the permission flags.
+    LS_PageMode becomes a component-level signal that drives conditional display logic.
+    FAST_PATH becomes an Angular router path in app.routes.ts.
+
+
+Leadsoft_PageTitleClass:
+  target_angular_selector: "app-expansion-panel-header"
+  angular_class: "ExpansionPanelHeader"
+  angular_import: "shared/common-components/expansion-panel-header/expansion-panel-header"
+  conversion_type: panel
+  property_map:
+    CssClass:
+      angular_input: "CSS class on the host element"
+    LM_Control2GetFocusIfTabNorth:
+      angular_input: "cdkFocusTrap or manual focus management"
+      note: "Tab navigation; Angular CDK FocusTrap handles this"
+    LM_Control2GetFocusIfTabSouth:
+      angular_input: "cdkFocusTrap or manual focus management"
+    LM_Control2GetFocus_Default:
+      angular_input: "autofocus on the target control"
+  html_template_example: |
+    <app-expansion-panel-header [title]="'Project Information'">
+    </app-expansion-panel-header>
+  conversion_notes: >
+    Leadsoft_PageTitleClass renders the form/panel header with collapsible section behaviour.
+    Use app-expansion-panel-header for main sections, app-expansion-sub-panel-header for sub-sections.
+
+
+Leadsoft_MandatoryExplainationClass:
+  target_angular_selector: "<span class='mandatory-note'>"
+  angular_class: "N/A"
+  angular_import: "N/A"
+  conversion_type: native
+  property_map:
+    LS_ControlBehaviour:
+      angular_input: "CSS class variation"
+  html_template_example: |
+    <span class="mandatory-note">* Mandatory fields</span>
+  conversion_notes: >
+    This is a static informational text explaining mandatory fields.
+    Use a plain <span> with appropriate CSS class from the design system.
+
+
+Leadsoft_StateClass:
+  target_angular_selector: "Angular Signal or Service"
+  angular_class: "N/A"
+  angular_import: "N/A"
+  conversion_type: signal
+  property_map:
+    LM_IsStateStoreCreatedFromEmptySessionStore:
+      angular_input: "isNewRecord = signal<boolean>(true)"
+      note: "If true, session was empty → new record mode. Use isNewRecord signal."
+  html_template_example: |
+    // In component class:
+    isNewRecord = signal<boolean>(true);
+    // Use to determine [AUTO] placeholder, form validation mode, etc.
+  conversion_notes: >
+    Leadsoft_StateClass tracks server-side session state (new vs existing record).
+    Replace with a component-level signal. The pattern: isNewRecord=true means bIsNew=true
+    in legacy code, which means key fields show '[AUTO]' and the save action creates a new record.
+
+
+# =============================================================================
+# GRID & TABLE CONTROLS
+# =============================================================================
+
+Leadsoft_AjaxGrid:
+  target_angular_selector: "generic-data-grid"
+  angular_class: "GenericDataGrid"
+  angular_import: "shared/common-components/generic-component-type/generic-data-grid/generic-data-grid"
+  conversion_type: component
+  property_map:
+    LSDataSource:
+      angular_input: "[dataSource]"
+      example: "[dataSource]=\"gridData()\""
+      note: "Must be a signal<T[]>() that gets populated via HTTP call"
+    AllowPaging:
+      angular_input: "[initPageSize]"
+      note: "If AllowPaging=true, set initPageSize to PageSize value"
+    PageSize:
+      angular_input: "[initPageSize]"
+      example: "[initPageSize]=\"10\""
+    AllowSorting:
+      angular_input: "handled automatically by generic-data-grid"
+    DataKeyNames:
+      angular_input: "key property in data objects"
+      note: "Include the key field in [selectedColumns] and [dataSource] objects"
+    LS_HiddenColumns:
+      angular_input: "exclude from [selectedColumns]"
+      note: "Columns listed in LS_HiddenColumns should NOT appear in [selectedColumns]"
+    LS_CheckBox:
+      angular_input: "[enableSelection]=\"true\""
+    LS_PositionOfCheckBox:
+      angular_input: "first column in [selectedColumns] for checkbox positioning"
+    LS_AutoSummationBox:
+      angular_input: "[summaryGridEnabled]=\"true\""
+    LS_SummationBoxName:
+      angular_input: "[summaryColumns] + [summaryGridEnabled]"
+    LS_SumOfColums:
+      angular_input: "[summaryColumns]"
+      example: "[summaryColumns]=\"['amount', 'tax']\""
+    LS_HeaderCheckBox:
+      angular_input: "[checkboxSelectAllColumns]"
+    LS_HeaderCheckBoxText:
+      angular_input: "column header text in [customColumnNames]"
+    RowClick:
+      angular_input: "(onFHEditClick)"
+      note: "Single row click for edit/view; maps to onFHEditClick if edit is allowed"
+    RowDoubleClick:
+      angular_input: "(onRowDoubleClick)"
+    RowMouseOver:
+      angular_input: "CSS :hover on tr element"
+      note: "Use [rowStyleResolvers] for conditional row styling"
+    ScrollHeight:
+      angular_input: "[tblClass] with CSS max-height"
+      note: "Add CSS class with overflow-y: auto; max-height: {ScrollHeight}px"
+    ScrollWidth:
+      angular_input: "[tblClass] with CSS max-width or overflow-x"
+    UpdateMode:
+      angular_input: "N/A — UpdatePanel is server-side; Angular handles this natively"
+    Columns:
+      angular_input: "[selectedColumns] + [customColumnNames]"
+      note: "Map each BoundField/TemplateField to a column name in selectedColumns"
+  event_map:
+    RowCommand:
+      angular_output: "(onFHEditClick) / (onFHDeleteClick) / (onFHViewClick)"
+    SelectedIndexChanged:
+      angular_output: "(onChecked)"
+    PageIndexChanged:
+      angular_output: "(onPaginationChange)"
+  html_template_example: |
+    <generic-data-grid
+      [dataSource]="gridData()"
+      [selectedColumns]="['id', 'name', 'status', 'date']"
+      [customColumnNames]="{ id: 'ID', name: 'Project Name', status: 'Status', date: 'Date' }"
+      [initPageSize]="10"
+      [showEditButton]="true"
+      [showDeleteButton]="true"
+      [enableSelection]="hasCheckBox"
+      (onFHEditClick)="onRowEdit($event)"
+      (onFHDeleteClick)="onRowDelete($event)"
+      (onRowDoubleClick)="onRowDoubleClick($event)">
+    </generic-data-grid>
+  conversion_notes: >
+    Leadsoft_AjaxGrid is the most complex control. Key differences:
+    1. Data loading: Replace ObjectDataSource/SqlDataSource with HTTP service call in ngOnInit().
+    2. LS_HiddenColumns: Omit those column names from [selectedColumns].
+    3. Sorting: generic-data-grid handles this natively — no extra config.
+    4. Row click → (onFHEditClick) to load selected record into the form above the grid.
+    5. Paging: [initPageSize] replaces PageSize; [pageSizeOptions] replaces PageSizeOptions.
+
+
+Leadsoft_Grid:
+  target_angular_selector: "generic-data-grid"
+  angular_class: "GenericDataGrid"
+  angular_import: "shared/common-components/generic-component-type/generic-data-grid/generic-data-grid"
+  conversion_type: component
+  property_map:
+    AutoGenerateCheckBoxColumn:
+      angular_input: "[enableSelection]=\"true\""
+    CheckBoxColumnIndex:
+      angular_input: "position in [selectedColumns] array"
+    strLength:
+      angular_input: "[tblClass] with CSS width"
+    vWidth:
+      angular_input: "[tblClass] with CSS width constraint"
+    vHeight:
+      angular_input: "[tblClass] with CSS height + overflow"
+    ShowOnPopup:
+      angular_input: "generic-modal wrapper"
+      note: "If ShowOnPopup=true, wrap generic-data-grid inside a generic-modal"
+  html_template_example: |
+    <generic-data-grid
+      [dataSource]="tableData()"
+      [selectedColumns]="gridColumns"
+      [initPageSize]="10">
+    </generic-data-grid>
+
+
+Leadsoft_HtmlGrid:
+  target_angular_selector: "generic-data-grid"
+  angular_class: "GenericDataGrid"
+  angular_import: "shared/common-components/generic-component-type/generic-data-grid/generic-data-grid"
+  conversion_type: component
+  conversion_notes: >
+    Leadsoft_HtmlGrid is a pure HTML table rendered server-side.
+    Replace with generic-data-grid for consistent behaviour and pagination.
+
+
+Leadsoft_GridHeader:
+  target_angular_selector: "[customColumnNames] on generic-data-grid"
+  angular_class: "N/A (configuration, not a separate component)"
+  angular_import: "N/A"
+  conversion_type: component
+  property_map:
+    FixedHeader:
+      angular_input: "[tblClass] with CSS position: sticky; top: 0"
+    ItemTextAlign:
+      angular_input: "CSS text-align on header cells via [tblClass]"
+    ShowHeaderWhenDataEmpty:
+      angular_input: "generic-data-grid always shows header; no config needed"
+  conversion_notes: >
+    Leadsoft_GridHeader is a configuration tag applied to the parent grid.
+    Translate its properties into [customColumnNames] and [tblClass] CSS on generic-data-grid.
+
+
+Leadsoft_TableView:
+  target_angular_selector: "generic-data-grid"
+  angular_class: "GenericDataGrid"
+  angular_import: "shared/common-components/generic-component-type/generic-data-grid/generic-data-grid"
+  conversion_type: component
+  property_map:
+    ToolTips:
+      angular_input: "[customColumnNames] with title attribute via cellRenderFunctions"
+    ViewMode:
+      angular_input: "[showEditButton] / [showDeleteButton] / [showViewButton]"
+    DeleteButton:
+      angular_input: "[showDeleteButton]"
+    TableID:
+      angular_input: "[id]"
+    COLUMNDATA:
+      angular_input: "[selectedColumns]"
+    ColumnName:
+      angular_input: "[customColumnNames]"
+    COLUMN_HIDDEN:
+      angular_input: "omit from [selectedColumns]"
+    FixedHeader:
+      angular_input: "CSS sticky header via [tblClass]"
+    ScrollBars:
+      angular_input: "[tblClass] with CSS overflow"
+  html_template_example: |
+    <generic-data-grid
+      [id]="'mainTableView'"
+      [dataSource]="tableData()"
+      [selectedColumns]="visibleColumns"
+      [customColumnNames]="columnLabels"
+      [showDeleteButton]="canDelete"
+      (onFHDeleteClick)="onDeleteRow($event)">
+    </generic-data-grid>
+
+
+ScrollingGrid:
+  target_angular_selector: "generic-data-grid (with scrollable CSS)"
+  angular_class: "GenericDataGrid"
+  angular_import: "shared/common-components/generic-component-type/generic-data-grid/generic-data-grid"
+  conversion_type: component
+  conversion_notes: >
+    ScrollingGrid is a Leadsoft grid with built-in scroll. Use generic-data-grid
+    with a CSS class that enforces max-height and overflow-y: auto.
+
+
+# =============================================================================
+# GROUP CONTROLS (render as editable grids)
+# =============================================================================
+
+Leadsoft_CheckBoxGroupType1Class:
+  target_angular_selector: "generic-data-grid (with checkboxColumns)"
+  angular_class: "GenericDataGrid"
+  angular_import: "shared/common-components/generic-component-type/generic-data-grid/generic-data-grid"
+  conversion_type: component
+  property_map:
+    LS_Columns:
+      angular_input: "number of columns → CSS grid layout on wrapper"
+    LS_SQL2GetValueLabel4Boxes:
+      angular_input: "[dataSource] loaded via API"
+      note: "Move SQL to Spring Boot GET endpoint; call in ngOnInit()"
+    LS_RelationTable2Update:
+      angular_input: "POST/PUT endpoint path for saving checkbox group selections"
+    LS_RelationTablePsoudoParentIdColumn:
+      angular_input: "parent key field in the API payload"
+    LS_RelationTablePseudoChildIdColumn:
+      angular_input: "child key field in the API payload"
+    LS_CheckBoxControls:
+      angular_input: "[dataSource] + [checkboxColumns]"
+    LS_FieldLabel:
+      angular_input: "[gridTitle]"
+  html_template_example: |
+    <generic-data-grid
+      [dataSource]="checkboxItems()"
+      [selectedColumns]="['label', 'selected']"
+      [checkboxColumns]="['selected']"
+      [checkboxSelectAllColumns]="['selected']"
+      [gridTitle]="'Select Items'"
+      (onCheckboxValueChange)="onSelectionChanged($event)">
+    </generic-data-grid>
+  conversion_notes: >
+    Leadsoft checkbox groups are relation tables (parent-child).
+    Load the rows via API. Persist selected state via a separate POST endpoint.
+    Engineer must implement the save logic for the checkbox selection state.
+
+
+Leadsoft_SelectBoxGroupType2Class:
+  target_angular_selector: "generic-data-grid (with dropdownColumns)"
+  angular_class: "GenericDataGrid"
+  angular_import: "shared/common-components/generic-component-type/generic-data-grid/generic-data-grid"
+  conversion_type: component
+  property_map:
+    LS_SQL2GetValueLabel4Boxes:
+      angular_input: "[dataSource] loaded via API"
+    LS_RelationTable2Update:
+      angular_input: "POST endpoint for saving selection state"
+    LS_TextYes / LS_TextNo:
+      angular_input: "[dropdownOptions]"
+      example: "[dropdownOptions]=\"{ status: [{key: 'Y', value: 'Yes'}, {key: 'N', value: 'No'}] }\""
+    LS_ValidatorsSelectEnabled:
+      angular_input: "Validators.required on the inline FormControl"
+    LS_FieldLabel:
+      angular_input: "[gridTitle]"
+  html_template_example: |
+    <generic-data-grid
+      [dataSource]="selectGroupItems()"
+      [selectedColumns]="['label', 'status']"
+      [dropdownColumns]="['status']"
+      [dropdownOptions]="statusDropdownOptions"
+      [useInlineEdit]="true"
+      [gridTitle]="'Item Approvals'">
+    </generic-data-grid>
+
+
+Leadsoft_TextBoxGroupType1Class:
+  target_angular_selector: "generic-data-grid (with editableColumns)"
+  angular_class: "GenericDataGrid"
+  angular_import: "shared/common-components/generic-component-type/generic-data-grid/generic-data-grid"
+  conversion_type: component
+  property_map:
+    LS_SQL2GetValueLabel4Boxes:
+      angular_input: "[dataSource] loaded via API"
+    LS_RelationTable2Update:
+      angular_input: "POST endpoint for saving row data"
+    LS_TextBoxColumns:
+      angular_input: "[editableColumns]"
+    LS_RelationTableTextColumnName:
+      angular_input: "column name in [editableColumns]"
+    LS_FieldLabel:
+      angular_input: "[gridTitle]"
+  html_template_example: |
+    <generic-data-grid
+      [dataSource]="textGroupItems()"
+      [selectedColumns]="['label', 'value']"
+      [editableColumns]="['value']"
+      [useInlineEdit]="true"
+      [gridTitle]="'Item Values'">
+    </generic-data-grid>
+
+
+# =============================================================================
+# LIST CONTROLS
+# =============================================================================
+
+Leadsoft_ListWithCheckBoxClass:
+  target_angular_selector: "generic-data-grid (with checkboxColumns)"
+  angular_class: "GenericDataGrid"
+  angular_import: "shared/common-components/generic-component-type/generic-data-grid/generic-data-grid"
+  conversion_type: component
+  property_map:
+    LS_SQL2GetRows:
+      angular_input: "[dataSource] loaded via API"
+    LS_CheckBoxCollection:
+      angular_input: "[checkboxColumns]"
+    LS_SQLParameterCollection:
+      angular_input: "HTTP params for the data API call"
+  conversion_notes: >
+    Load rows via HTTP in ngOnInit(). Replace SQL params with HTTP request parameters.
+
+
+Leadsoft_ListWithItemsClass:
+  target_angular_selector: "generic-data-grid"
+  angular_class: "GenericDataGrid"
+  angular_import: "shared/common-components/generic-component-type/generic-data-grid/generic-data-grid"
+  conversion_type: component
+  property_map:
+    LS_SelectWhere:
+      angular_input: "API query parameter (filter)"
+      note: "Move WHERE clause to Spring Boot @Query parameter. Not in Angular."
+    LS_ORDERBY:
+      angular_input: "[dataSource] pre-sorted or sortable columns"
+    LS_GROUPBY:
+      angular_input: "[groupByColumns]"
+    LS_MaxRecord:
+      angular_input: "[initPageSize]"
+    LS_ListWithItemCOL:
+      angular_input: "[selectedColumns] + [customColumnNames]"
+    LS_SQLParameterCollection:
+      angular_input: "HTTP params for the data API call"
+  conversion_notes: >
+    Move all SQL logic (WHERE, ORDER BY, GROUP BY) to Spring Boot.
+    Angular only receives the data array and renders it.
+
+
+Leadsoft_ListWithLinksClass:
+  target_angular_selector: "generic-data-grid (with cellRenderFunctions)"
+  angular_class: "GenericDataGrid"
+  angular_import: "shared/common-components/generic-component-type/generic-data-grid/generic-data-grid"
+  conversion_type: component
+  property_map:
+    LS_ListWithLinksItems:
+      angular_input: "[selectedColumns] + [cellRenderFunctions]"
+      note: "Link columns use cellRenderFunctions to render <a> tags"
+    LS_SQLParameterCollection:
+      angular_input: "HTTP params for the data API call"
+    LS_MaxRecord:
+      angular_input: "[initPageSize]"
+  html_template_example: |
+    <generic-data-grid
+      [dataSource]="linkListData()"
+      [selectedColumns]="['id', 'name', 'action']"
+      [cellRenderFunctions]="linkCellRenderers">
+    </generic-data-grid>
+
+    // In component class:
+    linkCellRenderers = {
+      action: (cellValue: any, rowData: any) =>
+        `<a href="javascript:void(0)" (click)="navigateTo('${rowData.id}')">View</a>`
+    };
+
+
+# =============================================================================
+# VALIDATION CONTROLS
+# =============================================================================
+
+Leadsoft_ValidateRequiredFieldClass:
+  target_angular_selector: "Validators.required"
+  angular_class: "N/A"
+  angular_import: "@angular/forms"
+  conversion_type: validator
+  property_map:
+    Text:
+      angular_input: "[customErrorMessages]=\"{ required: '...' }\" on input component"
+    LS_ReqValidatorGroup:
+      angular_input: "FormGroup validator group"
+      note: "Group validation maps to a cross-field validator function on the FormGroup"
+    LM_ControlBehaviour:
+      angular_input: "validator enabled/disabled conditionally"
+  html_template_example: |
+    // In FormGroup:
+    fb.group({
+      projectName: ['', Validators.required],
+    })
+    // On component:
+    <input-text-box
+      [customErrorMessages]="{ required: 'Project Name is required' }">
+    </input-text-box>
+
+
+Leadsoft_ValidateIsNumberClass:
+  target_angular_selector: "Validators.pattern or use input-number"
+  angular_class: "N/A"
+  angular_import: "@angular/forms"
+  conversion_type: validator
+  property_map:
+    Text:
+      angular_input: "[customErrorMessages]=\"{ pattern: '...' }\""
+    LM_ControlBehaviour:
+      angular_input: "validator conditionally applied"
+  conversion_notes: >
+    Prefer replacing Leadsoft_TextBoxClass + Leadsoft_ValidateIsNumberClass
+    with input-number directly. input-number enforces numeric-only natively.
+    If you must keep a TextBox with number validation:
+    fb.group({ field: ['', Validators.pattern(/^\d+(\.\d+)?$/)] })
+
+
+Leadsoft_ValidateIsNumClass:
+  target_angular_selector: "Validators.pattern (integer only)"
+  angular_class: "N/A"
+  angular_import: "@angular/forms"
+  conversion_type: validator
+  conversion_notes: >
+    Integer-only validation. Use input-number with no decimal places,
+    or: Validators.pattern(/^\d+$/)
+
+
+Leadsoft_ValidateIsDateClass:
+  target_angular_selector: "input-date (built-in date validation)"
+  angular_class: "InputDate"
+  angular_import: "shared/common-components/input-types/input-date/input-date"
+  conversion_type: validator
+  conversion_notes: >
+    Replace Leadsoft_TextBoxClass + Leadsoft_ValidateIsDateClass with input-date.
+    input-date validates date format natively.
+
+
+Leadsoft_ValidateEmailAddressClass:
+  target_angular_selector: "Validators.email"
+  angular_class: "N/A"
+  angular_import: "@angular/forms"
+  conversion_type: validator
+  property_map:
+    Text:
+      angular_input: "[customErrorMessages]=\"{ email: '...' }\""
+    LM_ControlBehaviour:
+      angular_input: "conditional validator"
+  conversion_notes: >
+    fb.group({ email: ['', [Validators.required, Validators.email]] })
+    Use input-text-box with [type]="'email'".
+
+
+Leadsoft_ValidateRangeClass:
+  target_angular_selector: "Validators.min() + Validators.max()"
+  angular_class: "N/A"
+  angular_import: "@angular/forms"
+  conversion_type: validator
+  property_map:
+    Text:
+      angular_input: "[customErrorMessages]=\"{ min: '...', max: '...' }\""
+    LM_ControlBehaviour:
+      angular_input: "conditional validator"
+  conversion_notes: >
+    fb.group({ amount: ['', [Validators.min(0), Validators.max(999999)]] })
+    For input-amount/input-number, prefer using [minAmt]/[maxAmt] or [minValue]/[maxValue]
+    inputs directly — these are cleaner than FormGroup validators for amount fields.
+
+
+Leadsoft_ValidateDbValueUniqueClass:
+  target_angular_selector: "Custom AsyncValidator"
+  angular_class: "N/A — custom implementation required"
+  angular_import: "@angular/forms"
+  conversion_type: validator
+  property_map:
+    LM_DataContext:
+      angular_input: "table/entity name in API endpoint path"
+      example: "GET /api/validate/unique/{entity}/{field}?value=...&excludeId=..."
+    LM_DataField:
+      angular_input: "field name in API endpoint path"
+    LM_OwnIdControl:
+      angular_input: "excludeId param (pass current record ID to exclude self)"
+    LM_OwnIdFieldName:
+      angular_input: "field name for the excludeId param"
+    LM_ScopeFieldName:
+      angular_input: "scope constraint field name (e.g., branchId)"
+    LM_ScopeControl:
+      angular_input: "scope control value in API params"
+    LM_DateFormatString:
+      angular_input: "date format hint for date-type unique fields"
+    LS_DataType:
+      angular_input: "TypeScript type for the value being checked"
+  html_template_example: |
+    // Angular service:
+    uniqueValidator(entity: string, field: string, excludeId?: string): AsyncValidatorFn {
+      return (control: AbstractControl): Observable<ValidationErrors | null> => {
+        return this.http.get<boolean>(`/api/validate/unique`, {
+          params: { entity, field, value: control.value, excludeId: excludeId ?? '' }
+        }).pipe(map(isUnique => isUnique ? null : { notUnique: true }));
+      };
+    }
+    // In FormGroup:
+    fb.group({ code: ['', [], [this.uniqueValidator('projects', 'code')]] })
+  conversion_notes: >
+    MANUAL IMPLEMENTATION REQUIRED. Create a Spring Boot endpoint:
+    GET /api/validate/unique?entity={entity}&field={field}&value={value}&excludeId={id}
+    Returns 200 true/false. Engineer must implement for each uniqueness check needed.
+
+
+Leadsoft_ValidationSummary:
+  target_angular_selector: "Built-in per-component error display"
+  angular_class: "N/A"
+  angular_import: "N/A"
+  conversion_type: native
+  conversion_notes: >
+    Leadsoft_ValidationSummary shows all form errors in one place.
+    microfont-poc components show inline validation errors automatically.
+    No separate ValidationSummary component is needed.
+    If a page-level error summary is required, use a <div> with *ngFor over form.errors.
+
+
+Leadsoft_Validation:
+  target_angular_selector: "Angular FormGroup validators"
+  angular_class: "N/A"
+  angular_import: "@angular/forms"
+  conversion_type: validator
+  conversion_notes: >
+    Leadsoft_Validation is the base validation class. Maps to Angular's built-in
+    AbstractControl validation system. No separate component needed.
+
+
+Leadsoft_ValidationControlHelper:
+  target_angular_selector: "Angular FormGroup utility methods"
+  angular_class: "N/A"
+  angular_import: "N/A"
+  conversion_type: service
+  conversion_notes: >
+    Helper for managing validation state. Replace with Angular utility functions
+    or a shared ValidationService in the Angular project.
+
+
+StaticValidator:
+  target_angular_selector: "Angular Validator function (static)"
+  angular_class: "N/A"
+  angular_import: "@angular/forms"
+  conversion_type: validator
+  conversion_notes: >
+    Implement as a plain ValidatorFn factory function in a validators.ts file.
+
+
+MultiValidator:
+  target_angular_selector: "FormGroup.setValidators()"
+  angular_class: "N/A"
+  angular_import: "@angular/forms"
+  conversion_type: validator
+  property_map:
+    ErrorMessage:
+      angular_input: "[customErrorMessages] on the relevant control"
+    IsValid:
+      angular_input: "FormGroup.valid"
+  conversion_notes: >
+    MultiValidator combines multiple validators. Use Angular's
+    Validators.compose([v1, v2, v3]) or FormGroup-level cross-field validators.
+
+
+# =============================================================================
+# UTILITY / INFRASTRUCTURE (no UI rendering)
+# =============================================================================
+
+Leadsoft_TypeConverter:
+  target_angular_selector: "Angular Pipe or TypeScript utility function"
+  angular_class: "N/A"
+  angular_import: "N/A"
+  conversion_type: service
+  conversion_notes: >
+    Leadsoft_TypeConverter handles type conversions (string→date, etc.).
+    Create Angular Pipes for display transformations.
+    Use TypeScript utility functions for business logic type conversions.
+
+
+Leadsoft_ByteConverter:
+  target_angular_selector: "TypeScript utility function"
+  angular_class: "N/A"
+  angular_import: "N/A"
+  conversion_type: service
+  conversion_notes: >
+    Handles byte[] ↔ Base64 conversions for image/binary data.
+    Replace with: btoa() / atob() or a shared base64 utility service.
+    Java Spring Boot side: use Base64.getEncoder().encodeToString(bytes).
+
+
+Leadsoft_WidgetControlHelper:
+  target_angular_selector: "Angular utility service"
+  angular_class: "N/A"
+  angular_import: "N/A"
+  conversion_type: service
+  conversion_notes: >
+    Helper for Leadsoft widget lifecycle management.
+    Replace with Angular's ngOnInit/ngOnDestroy lifecycle hooks.
+
+
+DynamicTemplate:
+  target_angular_selector: "*ngTemplateOutlet"
+  angular_class: "N/A"
+  angular_import: "@angular/core"
+  conversion_type: native
+  conversion_notes: >
+    Leadsoft DynamicTemplate renders content dynamically at runtime.
+    In Angular, use ng-template with *ngTemplateOutlet for dynamic content projection.
+
+
+MakeObjectDataSourceObject:
+  target_angular_selector: "TypeScript array transformation"
+  angular_class: "N/A"
+  angular_import: "N/A"
+  conversion_type: service
+  conversion_notes: >
+    Creates data source objects from raw data for grid binding.
+    Replace with a TypeScript mapping function that transforms API response
+    objects into the shape expected by [dataSource] on generic-data-grid.
+
+
+InputCheckBoxField:
+  target_angular_selector: "generic-switch"
+  angular_class: "GenericSwitch"
+  angular_import: "shared/common-components/generic-component-type/generic-switch/generic-switch"
+  conversion_type: component
+  conversion_notes: >
+    Same mapping as Leadsoft_CheckBoxClass. See Leadsoft_CheckBoxClass entry above.
+
+
+# =============================================================================
+# GRID UTILITIES (used as child configurations of grid controls)
+# =============================================================================
+
+Leadsoft_CColClass:
+  target_angular_selector: "column definition in [selectedColumns] + [customColumnNames]"
+  angular_class: "N/A"
+  angular_import: "N/A"
+  conversion_type: native
+  property_map:
+    LS_CustomerCode:
+      angular_input: "column property name in dataSource"
+    LS_DateFormatString:
+      angular_input: "cellRenderFunctions date formatter for this column"
+  conversion_notes: >
+    Leadsoft_CColClass is a column definition used inside grids.
+    Translate to a column entry in [selectedColumns] and optionally a
+    cellRenderFunctions entry for date formatting.
+
+
+# =============================================================================
+# SELECT OPTIONS (data structures, not components)
+# =============================================================================
+
+Leadsoft_SelectOptionsClass:
+  target_angular_selector: "Option[] = { key: any, value: string }[]"
+  angular_class: "N/A"
+  angular_import: "N/A"
+  conversion_type: service
+  conversion_notes: >
+    Leadsoft_SelectOptionsClass is a collection of select options.
+    Convert to the microfont-poc Option interface: { key: any, value: string }[].
+    Typically loaded from a Spring Boot API that returns this structure.
+
+
+Leadsoft_SelectOptionClass:
+  target_angular_selector: "Option = { key: any, value: string }"
+  angular_class: "N/A"
+  angular_import: "N/A"
+  conversion_type: service
+  property_map:
+    LS_Value:
+      angular_input: "key property"
+    LS_Text:
+      angular_input: "value property"
+  conversion_notes: >
+    Single select option. Convert to: { key: LS_Value, value: LS_Text }.
+
+
+Leadsoft_ListParameterCollectionClass:
+  target_angular_selector: "HttpParams"
+  angular_class: "N/A"
+  angular_import: "@angular/common/http"
+  conversion_type: service
+  conversion_notes: >
+    Collection of parameters for SP-based data loading.
+    Convert to Angular HttpParams passed to the API service call.
+
+
+Leadsoft_ParameterCollectionClass:
+  target_angular_selector: "{ name: string, value: any } in HttpParams"
+  angular_class: "N/A"
+  angular_import: "@angular/common/http"
+  conversion_type: service
+  property_map:
+    LS_DataSource:
+      angular_input: "API endpoint / data source identifier"
+    LS_Name:
+      angular_input: "HTTP param name"
+    LS_Value:
+      angular_input: "HTTP param value"
+  conversion_notes: >
+    Single parameter. Add to HttpParams: params.set(LS_Name, LS_Value).
+
+
+# =============================================================================
+# NAVBAR ACTIONS (referenced from Leadsoft_PageClass)
+# =============================================================================
+
+_navbar_actions:
+  selectors:
+    ADD:      "app-save"
+    EDIT:     "app-update"
+    DELETE:   "app-delete"
+    VIEW:     "app-view"
+    SEARCH:   "app-search"
+    RESET:    "app-reset"
+    EXIT:     "app-exit"
+    CUSTOM:   "custom-action"
+  import_base: "layout/layouts/navbar/actions"
+  conversion_notes: >
+    Navbar action buttons replace Leadsoft_PageClass permission flags.
+    They are placed in the page's navbar template, not in the form body.
+    Permission enforcement (ADD/EDIT/DELETE) moves to Spring Boot @PreAuthorize
+    and JWT claims. Angular only shows/hides buttons based on page mode signal.
+
+
+# =============================================================================
+# EXPANSION PANEL LAYOUT
+# =============================================================================
+
+_layout_panels:
+  main_panel:
+    selector: "app-expansion-panel-header"
+    import: "shared/common-components/expansion-panel-header/expansion-panel-header"
+    usage: "Top-level form section header (replaces <asp:Panel> with Leadsoft_PageTitleClass)"
+  sub_panel:
+    selector: "app-expansion-sub-panel-header"
+    import: "shared/common-components/expansion-sub-panel-header/expansion-sub-panel-header"
+    usage: "Secondary section header inside the main panel"
+  sub_sub_panel:
+    selector: "app-expansion-sub-sub-panel-header"
+    import: "shared/common-components/expansion-sub-sub-panel-header/expansion-sub-sub-panel-header"
+    usage: "Third-level section header (rare; only for deeply nested forms)"
+
+
+# =============================================================================
+# MODAL COMPONENTS
+# =============================================================================
+
+_modal_components:
+  generic_modal:
+    selector: "generic-modal"
+    import: "shared/common-components/generic-component-type/generic-modal/generic-modal"
+    usage: "General-purpose modal dialog; replaces asp:Panel modals and popup windows"
+  search_modal:
+    selector: "generic-search-modal"
+    import: "shared/common-components/generic-component-type/generic-search-modal/generic-search-modal"
+    usage: "Lookup/search popups (replaces Leadsoft popup grid controls)"
+  confirmation_dialogue:
+    selector: "confirmation-dialogue"
+    import: "shared/common-components/confirmation-dialogue/confirmation-dialogue"
+    usage: "Confirm before delete/process actions"
+
+
+# =============================================================================
+# VERSION & METADATA
+# =============================================================================
+_registry_metadata:
+  version: "1.0.0"
+  created: "2026-05-12"
+  source_library: "Leadsoft.UI (.NET Web Forms custom controls)"
+  target_library: "microfont-poc (Angular 20 standalone components)"
+  target_backend: "Spring Boot with JdbcTemplate/SimpleJdbcCall"
+  total_controls_mapped: 40
+  controls_requiring_manual_work:
+    - "Leadsoft_RadioButtonClass (native HTML — no microfont-poc component)"
+    - "Leadsoft_ValidateDbValueUniqueClass (requires custom AsyncValidator + Spring Boot endpoint)"
+    - "Leadsoft_CheckBoxGroupType1Class (complex relation table — engineer must implement save logic)"
+    - "Leadsoft_SelectBoxGroupType2Class (complex inline grid — engineer must implement save logic)"
+    - "Leadsoft_ValidateRangeClass with dynamic min/max (conditional validator logic)"
+    - "Leadsoft_Image (determine display vs upload intent before mapping)"
