@@ -1,0 +1,7 @@
+.trash/*
+*.pyc
+__pycache__/**
+parser/tests/*
+claude*.*
+.env
+zzsteps.md
