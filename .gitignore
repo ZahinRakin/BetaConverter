@@ -5,3 +5,4 @@ parser/tests/*
 claude*.md
 .env
 zzsteps.md
+.conv

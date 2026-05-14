@@ -28,8 +28,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 # Load environment variables from .env file
-from llm.env_loader import load_env
-load_env()
+from dotenv import load_dotenv
+load_dotenv()
 
 from parser    import parse_aspx, parse_codebehind, parse_biz
 from generator import generate_angular, generate_springboot
